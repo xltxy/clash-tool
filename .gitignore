@@ -4,7 +4,11 @@ subs/
 
 # 备份文件
 *.bak
+*.bak.*
+*.bak.fixhosts
 
 # 临时文件
 *.tmp
 *.temp
+__pycache__/
+*.pyc

@@ -180,6 +180,17 @@ if grep -q "^rules:" "$TEMP_FILE" && ! grep -q "DOMAIN-SUFFIX,xltxy.top,DIRECT" 
     sed -i "/^rules:/a\    - 'DOMAIN-SUFFIX,xltxy.top,DIRECT'\n    - 'DOMAIN-SUFFIX,cn,DIRECT'\n    - 'DOMAIN-SUFFIX,z.ai,DIRECT'" "$TEMP_FILE"
 fi
 
+# 节点入口修复：机场节点的 IPv4 入口在境内常被阻断、IPv6 入口可达，而 mihomo 对
+# hysteria2(UDP) 只取解析结果中的第一个 IP，一旦 DNS 先返回 A 记录节点就会静默失效
+# (alive=false, delay=0)。fix_hosts.py 把机场写成裸 IP 的节点还原成对应域名，
+# 让它们能用上境内可达的 IPv6 入口；还原是自校正的，机场轮换入口后自动不再匹配。
+# 详见 clash/fix_hosts.py。
+if [ -f "$SCRIPT_DIR/fix_hosts.py" ]; then
+    if ! python3 "$SCRIPT_DIR/fix_hosts.py" --apply "$TEMP_FILE"; then
+        echo "警告: hosts 覆盖块生成失败，本次不注入"
+    fi
+fi
+
 # 联网更新时，把打好补丁的配置存为该订阅的本地节点文件，供本地切换直接使用
 if [ "$MODE" = "remote" ] && [ -n "$_sub_name" ]; then
     mkdir -p "$CACHE_DIR"
